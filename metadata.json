@@ -1,0 +1,10 @@
+{
+  "name": "RAFIYA AI",
+  "description": "Android-first multilingual personal AI agent with Bengali and English support.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,275 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidAgentId(agentId) {
+      return agentId in [
+        'orchestrator',
+        'research',
+        'web_search',
+        'coding',
+        'code_review',
+        'android_dev',
+        'termux',
+        'file_analysis',
+        'report_writing',
+        'security_audit'
+      ];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'language', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'language', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.language in ['bn', 'en']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserSettings(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'language', 'theme', 'provider', 'autoFallback', 'model', 'thinkingLevel',
+          'voiceEngine', 'voiceName', 'voiceSpeed', 'autoSpeak',
+          'termuxBridgeUrl', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'language', 'theme', 'provider', 'autoFallback', 'model', 'thinkingLevel',
+          'voiceEngine', 'voiceName', 'voiceSpeed', 'autoSpeak',
+          'termuxBridgeUrl', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.language in ['bn', 'en']
+        && data.theme in ['light', 'dark']
+        && data.provider in ['auto', 'gemini', 'groq', 'openrouter']
+        && data.autoFallback is bool
+        && data.model is string && data.model.size() >= 3 && data.model.size() <= 80
+        && data.thinkingLevel in ['LOW', 'MEDIUM', 'HIGH', 'XHIGH']
+        && data.voiceEngine in ['gemini', 'device']
+        && data.voiceName in ['Kore', 'Puck', 'Charon', 'Fenrir', 'Zephyr']
+        && data.voiceSpeed is number && data.voiceSpeed >= 0.5 && data.voiceSpeed <= 2.0
+        && data.autoSpeak is bool
+        && data.termuxBridgeUrl is string && data.termuxBridgeUrl.size() <= 240
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConversation(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'agentId', 'language',
+          'messageCount', 'lastMessagePreview', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'agentId', 'language',
+          'messageCount', 'lastMessagePreview', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && isValidAgentId(data.agentId)
+        && data.language in ['bn', 'en']
+        && data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 10000
+        && data.lastMessagePreview is string && data.lastMessagePreview.size() <= 280
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMessage(data, userId, conversationId) {
+      return data.keys().hasAll([
+          'ownerId', 'conversationId', 'role', 'content', 'agentId', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'conversationId', 'role', 'content', 'agentId', 'status', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.conversationId)
+        && data.conversationId == conversationId
+        && data.role in ['user', 'assistant', 'system']
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 32000
+        && data.agentId is string && data.agentId.size() >= 1 && data.agentId.size() <= 40
+        && data.status in ['streaming', 'completed', 'error', 'cancelled']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAgentTask(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'conversationId', 'title', 'agentId',
+          'status', 'summary', 'stepCount', 'completedStepCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'conversationId', 'title', 'agentId',
+          'status', 'summary', 'stepCount', 'completedStepCount', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.conversationId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && isValidAgentId(data.agentId)
+        && data.status in ['pending', 'running', 'awaiting_approval', 'completed', 'failed', 'cancelled']
+        && data.summary is string && data.summary.size() <= 1000
+        && data.stepCount is int && data.stepCount >= 0 && data.stepCount <= 50
+        && data.completedStepCount is int && data.completedStepCount >= 0 && data.completedStepCount <= data.stepCount
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'language', 'updatedAt']);
+      allow delete: if false;
+
+      match /settings/{settingId} {
+        allow get: if isValidId(userId) && isValidId(settingId) && settingId == 'preferences' && isOwner(userId);
+        allow list: if false;
+        allow create: if isValidId(userId)
+          && isValidId(settingId)
+          && settingId == 'preferences'
+          && isVerifiedUser()
+          && isOwner(userId)
+          && isValidUserSettings(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(settingId)
+          && settingId == 'preferences'
+          && isVerifiedUser()
+          && isOwner(userId)
+          && isValidUserSettings(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'language', 'theme', 'provider', 'autoFallback', 'model', 'thinkingLevel',
+            'voiceEngine', 'voiceName', 'voiceSpeed', 'autoSpeak',
+            'termuxBridgeUrl', 'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+
+      match /conversations/{conversationId} {
+        allow get: if isValidId(userId) && isValidId(conversationId) && isOwner(userId);
+        allow list: if isSignedIn() && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(conversationId)
+          && isVerifiedUser()
+          && isOwner(userId)
+          && isValidConversation(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(conversationId)
+          && isVerifiedUser()
+          && isOwner(userId)
+          && isValidConversation(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'agentId', 'language', 'messageCount', 'lastMessagePreview', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(conversationId) && isVerifiedUser() && isOwner(userId);
+
+        match /messages/{messageId} {
+          allow get: if isValidId(userId) && isValidId(conversationId) && isValidId(messageId) && isOwner(userId);
+          allow list: if isSignedIn() && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+          allow create: if isValidId(userId)
+            && isValidId(conversationId)
+            && isValidId(messageId)
+            && isVerifiedUser()
+            && isOwner(userId)
+            && isValidMessage(incoming(), userId, conversationId)
+            && incoming().createdAt == request.time
+            && exists(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId));
+          allow update: if isValidId(userId)
+            && isValidId(conversationId)
+            && isValidId(messageId)
+            && isVerifiedUser()
+            && isOwner(userId)
+            && isValidMessage(incoming(), userId, conversationId)
+            && existing().status in ['streaming', 'error']
+            && incoming().ownerId == existing().ownerId
+            && incoming().conversationId == existing().conversationId
+            && incoming().role == existing().role
+            && incoming().createdAt == existing().createdAt
+            && incoming().diff(existing()).affectedKeys().hasOnly(['content', 'status', 'agentId']);
+          allow delete: if isValidId(userId) && isValidId(conversationId) && isValidId(messageId) && isVerifiedUser() && isOwner(userId);
+        }
+      }
+
+      match /tasks/{taskId} {
+        allow get: if isValidId(userId) && isValidId(taskId) && isOwner(userId);
+        allow list: if isSignedIn() && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(taskId)
+          && isVerifiedUser()
+          && isOwner(userId)
+          && isValidAgentTask(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId)/conversations/$(incoming().conversationId));
+        allow update: if isValidId(userId)
+          && isValidId(taskId)
+          && isVerifiedUser()
+          && isOwner(userId)
+          && isValidAgentTask(incoming(), userId)
+          && existing().status in ['pending', 'running', 'awaiting_approval', 'failed']
+          && incoming().ownerId == existing().ownerId
+          && incoming().conversationId == existing().conversationId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'agentId', 'status', 'summary', 'stepCount', 'completedStepCount', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(taskId) && isVerifiedUser() && isOwner(userId);
+      }
+    }
+  }
+}

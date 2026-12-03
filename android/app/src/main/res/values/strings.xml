@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RAFIYA AI</string>
+    <string name="assistant_service_label">RAFIYA AI Personal Assistant</string>
+    <string name="tile_label">RAFIYA AI</string>
+    <string name="channel_assistant_name">RAFIYA Assistant Status</string>
+    <string name="channel_assistant_desc">Persistent notification and Start/Pause/Stop controls for RAFIYA AI</string>
+</resources>
