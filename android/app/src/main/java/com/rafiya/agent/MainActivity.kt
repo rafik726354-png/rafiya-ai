@@ -13,6 +13,8 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
+import android.webkit.SslErrorHandler
+import android.net.http.SslError
 import android.webkit.WebViewClient
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -52,6 +54,37 @@ class MainActivity : AppCompatActivity() {
             addJavascriptInterface(RafiyaAndroidBridge(), "RafiyaAndroid")
 
             webViewClient = object : WebViewClient() {
+                override fun onReceivedError(
+                    view: WebView?,
+                    request: WebResourceRequest?,
+                    error: android.webkit.WebResourceError?
+                ) {
+                    super.onReceivedError(view, request, error)
+                    if (request?.isForMainFrame == true) {
+                        showConnectionError("সার্ভারে সংযোগ করা যাচ্ছে না। ইন্টারনেট ও সার্ভারের অবস্থা পরীক্ষা করে আবার চেষ্টা করুন।")
+                    }
+                }
+
+                override fun onReceivedHttpError(
+                    view: WebView?,
+                    request: WebResourceRequest?,
+                    errorResponse: android.webkit.WebResourceResponse?
+                ) {
+                    super.onReceivedHttpError(view, request, errorResponse)
+                    if (request?.isForMainFrame == true && (errorResponse?.statusCode ?: 0) >= 400) {
+                        showConnectionError("সার্ভার HTTP ত্রুটি দিয়েছে। পরে আবার চেষ্টা করুন।")
+                    }
+                }
+
+                override fun onReceivedSslError(
+                    view: WebView?,
+                    handler: SslErrorHandler?,
+                    error: SslError?
+                ) {
+                    handler?.cancel()
+                    showConnectionError("নিরাপদ HTTPS সংযোগ যাচাই করা যায়নি। নিরাপত্তার জন্য সংযোগ বন্ধ রাখা হয়েছে।")
+                }
+
                 override fun shouldOverrideUrlLoading(
                     view: WebView?,
                     request: WebResourceRequest?
@@ -89,6 +122,36 @@ class MainActivity : AppCompatActivity() {
         setContentView(webView)
         requestRequiredPermissions()
         webView.loadUrl(BuildConfig.RAFIYA_BACKEND_URL)
+    }
+
+    private fun showConnectionError(message: String) {
+        val safeMessage = message
+            .replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace("\"", "&quot;")
+        val html = """
+            <!doctype html>
+            <html lang="bn">
+            <head>
+              <meta name="viewport" content="width=device-width, initial-scale=1">
+              <meta charset="utf-8">
+              <style>
+                body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1120;color:#e5e7eb;font-family:Arial,sans-serif;padding:24px;box-sizing:border-box}
+                main{max-width:420px;text-align:center;background:#111c31;border:1px solid #263650;border-radius:20px;padding:28px}
+                h2{color:#5eead4;margin-top:0}p{line-height:1.7;color:#cbd5e1}
+                button{margin-top:16px;border:0;border-radius:12px;background:#0f9f91;color:white;padding:14px 24px;font-size:16px;font-weight:700}
+                small{display:block;margin-top:18px;color:#94a3b8}
+              </style>
+            </head>
+            <body><main>
+              <h2>RAFIYA AI</h2>
+              <p>$safeMessage</p>
+              <button onclick="location.reload()">আবার চেষ্টা করুন</button>
+              <small>API key অ্যাপের মধ্যে দেবেন না। সার্ভারের সংযোগ ঠিক হলে অ্যাপ চালু হবে।</small>
+            </main></body></html>
+        """.trimIndent()
+        webView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
     }
 
     private fun requestRequiredPermissions() {
