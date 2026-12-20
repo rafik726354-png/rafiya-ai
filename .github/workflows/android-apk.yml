@@ -5,19 +5,39 @@ on:
   push:
     paths:
       - 'android/**'
+      - 'src/**'
+      - 'server/**'
+      - 'server.ts'
+      - 'package.json'
+      - 'index.html'
+      - 'vite.config.ts'
       - '.github/workflows/android-apk.yml'
 
 permissions:
   contents: read
 
 jobs:
-  build-android:
-    name: Build Android APK
+  validate-and-build:
+    name: Validate web app and build Android APK
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install web dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Type-check web app and backend
+        run: npm run lint
+
+      - name: Build web app and PWA
+        run: npm run build
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -35,8 +55,8 @@ jobs:
           yes | sdkmanager --licenses >/dev/null
           sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Set up Gradle 8.9
-        uses: gradle/actions/setup-gradle@v4
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.9'
 
