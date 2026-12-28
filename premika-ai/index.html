@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#190d22"><meta name="description" content="Premika AI — বাংলা ভয়েসে রোমান্টিক আলাপের AI সঙ্গী।">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg">
+<title>Premika AI — তোমার কথার সঙ্গী</title><link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main class="app">
+<header><div class="brand"><span class="logo">♡</span><div><h1>Premika AI</h1><p>তোমার কথার সঙ্গী</p></div></div><button id="settingsBtn" class="iconbtn" aria-label="সেটিংস">⚙</button></header>
+<section class="hero"><div class="orb"><span>♡</span><i></i></div><p class="eyebrow">বাংলা ভয়েস AI</p><h2 id="statusTitle">আজ তোমার মন কেমন?</h2><p id="statusText">আমি শুনছি। মাইক্রোফোনে চাপ দিয়ে কথা বলো।</p></section>
+<section class="chat" id="chat" aria-live="polite"><div class="bubble ai">হ্যালো! আজ তোমার দিনটা কেমন গেল? চাইলে মনের কথা আমাকে বলতে পারো।</div></section>
+<div class="controls"><button id="talkBtn" class="talk"><span id="micIcon">🎙</span><b id="talkLabel">কথা বলো</b></button><button id="stopBtn" class="stop" title="ভয়েস বন্ধ">■</button></div>
+<p class="hint" id="hint">শুরু করতে মাইক্রোফোনে চাপ দাও</p>
+<footer>AI দিয়ে তৈরি কথোপকথন · বাস্তব মানুষ নয়</footer>
+</main>
+<dialog id="settings"><form method="dialog"><button class="close">✕</button><h3>সেটিংস</h3><label>Gemini API Key <input id="apiKey" type="password" autocomplete="off" placeholder="তোমার API key"></label><small>কীটি শুধু এই ব্রাউজার সেশনে থাকবে; কোথাও সেভ হবে না। কাউকে শেয়ার কোরো না।</small><label>Gemini মডেল <input id="model" value="gemini-2.5-flash"></label><label class="check"><input id="autoSpeak" type="checkbox" checked> উত্তর স্বয়ংক্রিয়ভাবে পড়ে শোনাবে</label><button id="saveSettings" class="save">সেটিংস বন্ধ করো</button></form></dialog>
+<script src="./app.js"></script>
+</body></html>
